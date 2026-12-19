@@ -518,7 +518,7 @@ function persist(){saveLocal();if(!DOC)return;clearTimeout(wT);wT=setTimeout(flu
 async function flush(){wT=null;if(wBusy){wNext=true;return}wBusy=true;try{await DOC.set({estado:JSON.stringify(ROOT),t:Date.now()})}catch(e){toast('No se ha podido guardar en tu cuenta; queda guardado en este móvil.')}wBusy=false;if(wNext){wNext=false;flush()}}
 function changeRoot(fn,t){UNDO.push(clone(ROOT));if(UNDO.length>40)UNDO.shift();fn(ROOT);setCur(ROOT.cur);persist();render();if(t)toast(t,true)}
 function change(fn,t){changeRoot(()=>fn(ST),t)}
-function undo(){const p=UNDO.pop();if(!p)return;ROOT=p;setCur(ROOT.cur);persist();if(!ST&&view()!=='general'&&view()!=='nuevo')location.hash='#inicio';render();toast('Deshecho')}
+function undo(){const p=UNDO.pop();if(!p)return;ROOT=p;setCur(ROOT.cur);persist();if(!ST&&view()!=='general'&&view()!=='nuevo')go('#inicio');render();toast('Deshecho')}
 function toast(t,u){$('#toastT').textContent=t;$('#toastU').hidden=!u;$('#toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),u?5000:3000)}
 $('#toastU').onclick=()=>{$('#toast').classList.remove('on');undo()};
 function openMod(t,s,h){$('#modT').textContent=t;$('#modS').textContent=s||'';$('#modB').innerHTML=h;$('#mod').classList.add('on')}
@@ -716,7 +716,7 @@ $('#gQ').oninput=()=>{const q=nrm($('#gQ').value.trim());const have=new Set(incs
   $('#gL').innerHTML=r.map(([c,d])=>`<div class="bi"><b>${esc(c)}</b><span>${esc(d)}</span>${have.has(c)?'<small class="note">Ya está</small>':`<button class="alt sm" data-g="${esc(c)}">Añadir</button>`}</div>`).join('');
   $('#gL').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const x=GER_CAT.find(z=>z[0]===b.dataset.g);change(S=>{S.incs.push({c:x[0],d:x[1],tipo:'aus',h:99})},x[0]+' añadida');$('#gQ').dispatchEvent(new Event('input'))})};
 $('#uDel').onclick=()=>{const nm=ST.perfil.nombre;openMod('¿Borrar a '+nm+'?','Se borra su calendario y sus datos. Justo después podrás deshacerlo.','<div class="row"><span class="sp"></span><button class="acc" id="uDelOk" style="background:var(--bad)">Sí, borrar</button></div>');
-  $('#uDelOk').onclick=()=>{closeMod();const id=ST.id;location.hash='#inicio';changeRoot(R=>{R.users=R.users.filter(u=>u.id!==id);R.cur=null},nm+' borrado')}};
+  $('#uDelOk').onclick=()=>{closeMod();const id=ST.id;go('#inicio');changeRoot(R=>{R.users=R.users.filter(u=>u.id!==id);R.cur=null},nm+' borrado')}};
 
 /* ---------- PANTALLA PRINCIPAL: usuarios ---------- */
 function renderInicio(){const us=ROOT.users||[],ts=todayS(),t=new Date();
@@ -724,13 +724,13 @@ function renderInicio(){const us=ROOT.users||[],ts=todayS(),t=new Date();
     const an=!D.i||(k&&k.tipo==='anota');let liq='';try{liq=eur(cobro(u,t.getFullYear(),t.getMonth()).liq)}catch(e){}
     return `<div class="card ucard" data-u="${esc(u.id)}" role="button" tabindex="0"><div class="av">${esc(ini)}</div><div class="tt"><b>${esc(u.perfil.nombre||'Sin nombre')}</b><small>${esc(c?catTit(c):u.perfil.categoria||'')}${liq?' · cobra este mes ≈ '+liq:''}</small></div><div><div class="sh ${an?cls(V):kcl(D.i)}" style="${an?'':'color:var(--bad)'}">${esc(an?V:D.i)}</div><small class="note" style="display:block;text-align:center">hoy</small></div></div>`}).join('')
    :'<div class="card"><p style="margin:0">Todavía no hay nadie. Pulsa <b>«+ Nuevo usuario»</b> y en cinco pasos tendrás tu calendario y tu nómina.</p></div>';
-  $('#uList').querySelectorAll('[data-u]').forEach(e=>{const go=()=>{ROOT.cur=e.dataset.u;setCur(e.dataset.u);saveLocal();if(DOC)persist();location.hash='#hoy'};e.onclick=go;e.onkeydown=ev=>{if(ev.key==='Enter')go()}})}
+  $('#uList').querySelectorAll('[data-u]').forEach(e=>{const abre=()=>{ROOT.cur=e.dataset.u;setCur(e.dataset.u);saveLocal();if(DOC)persist();go('#hoy')};e.onclick=abre;e.onkeydown=ev=>{if(ev.key==='Enter')abre()}})}
 $('#uNew').onclick=()=>wizStart(false);
 $('#uLoad').onclick=()=>$('#bkI').click();
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instB').hidden=false;$('#instTx').hidden=true});
 $('#instB').onclick=async()=>{if(!instEv)return;instEv.prompt();const r=await instEv.userChoice.catch(()=>null);instEv=null;if(r&&r.outcome==='accepted')$('#inst').hidden=true};
 addEventListener('appinstalled',()=>{$('#inst').hidden=true});
-$('#hBack').onclick=()=>{location.hash='#inicio'};
+$('#hBack').onclick=()=>{go('#inicio')};
 
 /* ---------- AJUSTES GENERALES (todos los usuarios) ---------- */
 let FY=null;
@@ -767,13 +767,13 @@ let WZ=null;
 function wizStart(edit){const t=new Date(),lun=dstr(dnum(todayS())-wdN(dnum(todayS())));
   WZ=edit?{edit:true,step:3,preset:'mant',inicio:ST.turno.inicio,seq:clone(ST.turno.seq||[]),festLibre:!!ST.turno.festLibre,lun}
     :{step:0,nombre:'',cat:null,trienios:0,irpf:15,preset:null,lun};if(edit)WZ.preset=null;
-  if(location.hash!=='#nuevo')location.hash='#nuevo';else render()}
+  go('#nuevo')}
 const PRESETS=()=>[...((()=>{const c=WZ.edit?catFind(ST.perfil):WZ.cat,ce=WZ.edit?ST.perfil.centro:WZ.centro;return c&&esMant(c)&&esIE(ce||'')})()?[['mant','Rueda de 6 semanas de Mantenimiento','Mañanas, tardes y noches (42 días), Hospital Infanta Elena',RUEDA6,'2026-01-05',false]]:[]),
   ...(ROOT.users||[]).filter(u=>!WZ.edit||u.id!==ST.id).map(u=>['cp:'+u.id,'El mismo turno que '+(u.perfil.nombre||'otro usuario').split(' ')[0],turnoTxt(u.turno),clone(u.turno.seq||[]),u.turno.inicio,!!u.turno.festLibre]),
   ['ml','Mañanas de lunes a viernes','Sábados, domingos y festivos libres',['M','M','M','M','M','D','D'],WZ.lun,true],
   ['tl','Tardes de lunes a viernes','Sábados, domingos y festivos libres',['T','T','T','T','T','D','D'],WZ.lun,true],
   ['otro','Otro turno','Lo escribo yo después en Ajustes',['D'],WZ.lun,false]];
-function renderWiz(){const W=WZ;if(!W){location.hash='#inicio';return}const N=W.edit?2:5,st=W.edit?W.step-3:W.step;
+function renderWiz(){const W=WZ;if(!W){go('#inicio');return}const N=W.edit?2:5,st=W.edit?W.step-3:W.step;
   $('#wSteps').innerHTML=Array.from({length:N},(_,i)=>`<i class="${i<=st?'on':''}"></i>`).join('');
   $('#wBack').textContent=st===0?'Cancelar':'‹ Atrás';$('#wNext').textContent=(W.step===4||(W.step===3&&W.preset==='otro'))?(W.edit?'Guardar turno':'✓ Crear usuario'):'Siguiente ›';
   const b=$('#wBody');
@@ -792,7 +792,7 @@ function renderWiz(){const W=WZ;if(!W){location.hash='#inicio';return}const N=W.
      <div class="row" style="margin-top:10px"><button class="alt" id="wMm">‹ Un día antes</button><span class="sp"></span><button class="alt" id="wMp">Un día después ›</button></div><p class="note">Los días sueltos que cambien (vacaciones, cambios…) los pones luego tocando el día en el calendario.</p>`;
     $('#wMm').onclick=()=>{W.inicio=dstr(dnum(W.inicio)-1);renderWiz()};$('#wMp').onclick=()=>{W.inicio=dstr(dnum(W.inicio)+1);renderWiz()}}}
 function wizSave(){const W=WZ;if(W.step===0){W.nombre=$('#wN').value.trim();W.centro=$('#wC').value.trim()}if(W.step===2){W.trienios=Math.max(0,+$('#wT').value||0);W.irpf=+$('#wI').value||0}}
-$('#wBack').onclick=()=>{const W=WZ;wizSave();if(W.step===0||(W.edit&&W.step===3)){WZ=null;location.hash=W.edit?'#ajustes':'#inicio';return}W.step--;renderWiz();scrollTo(0,0)};
+$('#wBack').onclick=()=>{const W=WZ;wizSave();if(W.step===0||(W.edit&&W.step===3)){WZ=null;go(W.edit?'#ajustes':'#inicio');return}W.step--;renderWiz();scrollTo(0,0)};
 $('#wNext').onclick=()=>{const W=WZ;wizSave();
   if(W.step===0&&!W.nombre){toast('Escribe tu nombre');$('#wN').focus();return}
   if(W.step===1&&!W.cat){toast('Toca tu categoría en la lista');return}
@@ -800,28 +800,47 @@ $('#wNext').onclick=()=>{const W=WZ;wizSave();
   if(W.step===4||(W.step===3&&W.preset==='otro'))return wizFin();
   W.step++;renderWiz();scrollTo(0,0)};
 function wizFin(){const W=WZ;const mix=W.seq.some(t=>t.includes('N'))&&W.seq.some(t=>/[MT]/.test(t));
-  if(W.edit){WZ=null;location.hash=W.preset==='otro'?'#ajustes':'#hoy';change(S=>{S.turno={...S.turno,nombre:'',seq:W.seq,inicio:W.inicio,festLibre:W.festLibre};S.perfil.turnicidad=mix},'Turno cambiado');return}
+  if(W.edit){WZ=null;go(W.preset==='otro'?'#ajustes':'#hoy');change(S=>{S.turno={...S.turno,nombre:'',seq:W.seq,inicio:W.inicio,festLibre:W.festLibre};S.perfil.turnicidad=mix},'Turno cambiado');return}
   const fp=festPlantilla(),id=newId();
   const U={v:1,id,perfil:{nombre:W.nombre,centro:W.centro||'',trienios:W.trienios,irpf:W.irpf,turnicidad:mix},
     turno:{inicio:W.inicio,seq:W.seq,festLibre:W.festLibre},horarios:{M:[8,15],T:[15,22],N:[22,8]},
     jornada:{anual:1483,noches:W.seq.some(t=>t.includes('N'))?42:0,minN:35,vac:22,ap:6},precios:{},incs:defaultIncs(),
     anios:Object.fromEntries(Object.entries(fp).map(([y,f])=>[y,{fest:f,dias:{}}]))};
   aplicaCat(U,W.cat);WZ=null;const otro=W.preset==='otro';
-  changeRoot(R=>{R.users.push(U);R.cur=id},'¡Listo, '+W.nombre.split(' ')[0]+'!');location.hash=otro?'#ajustes':'#hoy';if(otro)setTimeout(()=>{const d=document.querySelector('#v-ajustes details');if(d)d.open=true;toast('Escribe tu rueda en «Escribir la rueda a mano»')},300)}
+  changeRoot(R=>{R.users.push(U);R.cur=id},'¡Listo, '+W.nombre.split(' ')[0]+'!');go(otro?'#ajustes':'#hoy');if(otro)setTimeout(()=>{const d=document.querySelector('#v-ajustes details');if(d)d.open=true;toast('Escribe tu rueda en «Escribir la rueda a mano»')},300)}
 
 /* ---------- navegación ---------- */
 const UV=['hoy','mes','anio','nomina','ajustes'];
 function ensureY(){if(!ST.anios[Y])ST.anios[Y]={fest:[],dias:{}};fillYears()}
 function fillYears(){if(!ST)return;const ys=[...new Set([...Object.keys(ST.anios).map(Number),Y])].sort();$('#anio').innerHTML=ys.map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}
 $('#anio').onchange=()=>{Y=+$('#anio').value;render()};
-function view(){const v=(location.hash||'#inicio').slice(1);if(UV.includes(v))return ST?v:'inicio';if(v==='nuevo')return WZ?'nuevo':'inicio';return v==='general'?'general':'inicio'}
+function view(){const v=(CURH||'#inicio').slice(1);if(UV.includes(v))return ST?v:'inicio';if(v==='nuevo')return WZ?'nuevo':'inicio';return v==='general'?'general':'inicio'}
 function render(){if(!ROOT)return;const v=view();applyColors();const home=!UV.includes(v);document.body.classList.toggle('home',home);
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   if(home){$('#hNom').textContent='Cuadrante y nómina';$('#hSub').textContent='Turnos y nómina del SAS'}
   else{fillYears();$('#hNom').textContent=(ST.perfil.nombre||'Mi cuadrante').trim().split(/\s+/).slice(0,2).join(' ');const c=catFind(ST.perfil);$('#hSub').textContent=(c?catTit(c):ST.perfil.categoria||'')+(ST.perfil.centro?' · '+ST.perfil.centro:'')}
   if(v==='inicio')renderInicio();if(v==='general')renderGeneral();if(v==='nuevo')renderWiz();
   if(v==='hoy')renderHoy();if(v==='mes')renderMes();if(v==='anio')renderAnio();if(v==='nomina')renderNom();if(v==='ajustes')renderAj()}
-window.addEventListener('hashchange',()=>{BRUSH=null;render();scrollTo(0,0)});
+/* navegación sin llenar el historial: el botón atrás del móvil sube de nivel */
+let CURH=location.hash||'#inicio';
+function go(h){const nuevo=h!==CURH;CURH=h;try{history.replaceState(history.state,'',h)}catch(e){location.hash=h}BRUSH=null;render();if(nuevo)scrollTo(0,0)}
+document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('a[href^="#"]');if(!l||e.defaultPrevented)return;e.preventDefault();go(l.getAttribute('href'))});
+window.addEventListener('hashchange',()=>{if(!window.STANDALONE&&location.hash!==CURH){CURH=location.hash;BRUSH=null;render();scrollTo(0,0)}});
+function atras(){/* devuelve true si se ha quedado dentro de la app */
+  if($('#mod').classList.contains('on')){closeMod();return true}
+  const v=view();
+  if(v==='nuevo'){$('#wBack').click();return true}
+  if(['mes','nomina','anio','ajustes'].includes(v)){go('#hoy');return true}
+  if(v==='hoy'||v==='general'){go('#inicio');return true}
+  return false}
+if(window.STANDALONE){let salir=false,tS=null;
+  const trampa=()=>history.pushState({trampa:1},'',CURH);
+  history.replaceState({base:1},'',CURH);trampa();
+  window.addEventListener('popstate',()=>{
+    if(salir){return}/* segunda vez: se deja salir */
+    if(atras()){trampa();return}
+    salir=true;toast('Pulsa atrás otra vez para cerrar la app');
+    clearTimeout(tS);tS=setTimeout(()=>{salir=false;trampa()},2500)})}
 
 /* ---------- año 2027 (festivos de la app de cuadrantes del servicio) ---------- */
 function addY2027(S){if(!S||!S.anios||S.anios[2027])return false;const F=(f,d,esp)=>({f,d,esp:esp?1:0});
@@ -833,7 +852,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();
-if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='20/12/2026 00:18';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='20/12/2026 00:32';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
