@@ -648,13 +648,15 @@ $('#nSave').onclick=()=>change(S=>{const a=A(Y);a.real=a.real||{};a.otros=a.otro
 
 /* ---------- AJUSTES DEL USUARIO ---------- */
 const nrm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const esMant=r=>/^TECNICO ESP\. MANT\. EDIF/.test(r[1])?1:0;
+const esIE=c=>nrm(c).includes('infanta elena');
 const catKey=r=>r[1]+'|'+r[2]+'|'+r[0];
 const catTit=r=>r[1].charAt(0)+r[1].slice(1).toLowerCase();
 function catFind(p){return CATS.find(r=>p.catKey?catKey(r)===p.catKey:(nrm(r[1])===nrm(p.categoria)&&r[2]===p.grupo))||(p.grupo==='C1'&&+p.nivel===17&&/mant/i.test(p.categoria||'')?CATS.find(r=>/^TECNICO ESP\. MANT/.test(r[1])):null)}
 /* lista de categorías con buscador */
 function catPicker(box,sel,onPick){box.innerHTML=`<input class="cQ" placeholder="Escribe tu categoría (p. ej. celador, enfermero, mantenimiento)" aria-label="Buscar categoría"><div class="catl"></div>`;
   const q=box.querySelector('.cQ'),l=box.querySelector('.catl');
-  const draw=()=>{const w=nrm(q.value).split(/\s+/).filter(Boolean);const r=CATS.filter(c=>w.every(x=>nrm(c[1]+' '+c[2]).includes(x)));
+  const draw=()=>{const w=nrm(q.value).split(/\s+/).filter(Boolean);const r=CATS.filter(c=>w.every(x=>nrm(c[1]+' '+c[2]).includes(x))).sort((p,q)=>esMant(q)-esMant(p));
     l.innerHTML=r.slice(0,60).map(c=>`<button class="opt ${sel&&catKey(c)===sel?'cur':''}" data-k="${esc(catKey(c))}"><b>${esc(catTit(c))}</b><small>Grupo ${c[2]} · nivel ${c[3]} · ${esc(c[0]||'')} · sueldo base + complementos ${eur(c[4]+c[5]+c[6])} al mes</small></button>`).join('')||'<p class="note">No sale ninguna. Prueba con otra palabra.</p>';
     l.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const c=CATS.find(x=>catKey(x)===b.dataset.k);sel=b.dataset.k;l.querySelectorAll('.opt').forEach(o=>o.classList.toggle('cur',o===b));onPick(c)})};
   q.oninput=draw;draw()}
@@ -747,8 +749,8 @@ let WZ=null;
 function wizStart(edit){const t=new Date(),lun=dstr(dnum(todayS())-wdN(dnum(todayS())));
   WZ=edit?{edit:true,step:3,preset:'mant',inicio:ST.turno.inicio,seq:clone(ST.turno.seq||[]),festLibre:!!ST.turno.festLibre,lun}
     :{step:0,nombre:'',cat:null,trienios:0,irpf:15,preset:null,lun};if(edit)WZ.preset=null;
-  location.hash='#nuevo';render()}
-const PRESETS=()=>[['mant','Rueda de 6 semanas','Mañanas, tardes y noches (la de Mantenimiento: 42 días)',RUEDA6,'2026-01-05',false],
+  if(location.hash!=='#nuevo')location.hash='#nuevo';else render()}
+const PRESETS=()=>[...((()=>{const c=WZ.edit?catFind(ST.perfil):WZ.cat,ce=WZ.edit?ST.perfil.centro:WZ.centro;return c&&esMant(c)&&esIE(ce||'')})()?[['mant','Rueda de 6 semanas de Mantenimiento','Mañanas, tardes y noches (42 días), Hospital Infanta Elena',RUEDA6,'2026-01-05',false]]:[]),
   ...(ROOT.users||[]).filter(u=>!WZ.edit||u.id!==ST.id).map(u=>['cp:'+u.id,'El mismo turno que '+(u.perfil.nombre||'otro usuario').split(' ')[0],turnoTxt(u.turno),clone(u.turno.seq||[]),u.turno.inicio,!!u.turno.festLibre]),
   ['ml','Mañanas de lunes a viernes','Sábados, domingos y festivos libres',['M','M','M','M','M','D','D'],WZ.lun,true],
   ['tl','Tardes de lunes a viernes','Sábados, domingos y festivos libres',['T','T','T','T','T','D','D'],WZ.lun,true],
@@ -757,7 +759,7 @@ function renderWiz(){const W=WZ;if(!W){location.hash='#inicio';return}const N=W.
   $('#wSteps').innerHTML=Array.from({length:N},(_,i)=>`<i class="${i<=st?'on':''}"></i>`).join('');
   $('#wBack').textContent=st===0?'Cancelar':'‹ Atrás';$('#wNext').textContent=(W.step===4||(W.step===3&&W.preset==='otro'))?(W.edit?'Guardar turno':'✓ Crear usuario'):'Siguiente ›';
   const b=$('#wBody');
-  if(W.step===0){b.innerHTML=`<h2>Nuevo usuario</h2><p class="help">Paso 1 de 5. ¿Cómo te llamas?${window.STANDALONE?'<br><small>🔒 Lo que pongas se queda solo en este dispositivo.</small>':''}</p><label for="wN">Nombre</label><input id="wN" autocomplete="name" placeholder="Por ejemplo: Ana García" value="${esc(W.nombre)}"><label for="wC">Centro (opcional)</label><input id="wC" placeholder="Por ejemplo: Hospital Infanta Elena" value="${esc(W.centro||'')}">`;setTimeout(()=>$('#wN')&&$('#wN').focus(),50)}
+  if(W.step===0){b.innerHTML=`<h2>Nuevo usuario</h2><p class="help">Paso 1 de 5. ¿Cómo te llamas?${window.STANDALONE?'<br><small>🔒 Lo que pongas se queda solo en este dispositivo.</small>':''}</p><label for="wN">Nombre</label><input id="wN" autocomplete="name" placeholder="Por ejemplo: Ana García" value="${esc(W.nombre)}"><label for="wC">Centro (opcional)</label><input id="wC" list="wCL" placeholder="Por ejemplo: Hospital Infanta Elena" value="${esc(W.centro||'')}"><datalist id="wCL"><option value="Hospital Infanta Elena (Huelva)"></datalist>`;setTimeout(()=>$('#wN')&&$('#wN').focus(),50)}
   if(W.step===1){b.innerHTML=`<h2>Tu categoría</h2><p class="help">Paso 2 de 5. Búscala y tócala. Sale de la tabla de retribuciones del SAS 2026.</p>${W.cat?`<p class="ok">Elegida: ${esc(catTit(W.cat))} (grupo ${W.cat[2]})</p>`:''}<div id="wCat"></div>`;
     catPicker($('#wCat'),W.cat&&catKey(W.cat),c=>{W.cat=c;renderWiz()})}
   if(W.step===2){b.innerHTML=`<h2>Antigüedad e IRPF</h2><p class="help">Paso 3 de 5. Lo tienes en tu última nómina.</p>
@@ -813,7 +815,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();
-if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='19/12/2026 21:36';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='19/12/2026 21:42';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
