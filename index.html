@@ -12,8 +12,118 @@
 <meta name="description" content="Cuadrante de turnos y cálculo de la nómina del SAS.">
 
 <meta name="x-search" content="Cuadrante personal de turnos de un trabajador del SAS con cálculo de la nómina: turno de rueda, incidencias (vacaciones, IT, asuntos propios), horas de jornada como Gerhonte, y lo que se cobra cada mes con noches, festivos, turnicidad, pagas extra, IRPF y Seguridad Social.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Barlow-400-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Barlow-400-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/Barlow-500-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/Barlow-500-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/Barlow-600-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/Barlow-600-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/Barlow-700-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/Barlow-700-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/BarlowCondensed-500-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/BarlowCondensed-500-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/BarlowCondensed-600-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/BarlowCondensed-600-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/BarlowCondensed-700-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/BarlowCondensed-700-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}</style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#111513);--ink:light-dark(#151a17,#e9eeeb);--mute:light-dark(#5b665f,#9aa6a0);--line:light-dark(#dfe5e1,#2a322d);--card:light-dark(#f3f6f4,#1a201c);--acc:#00794a;--acc2:light-dark(#005c38,#4fd19a);--ok:light-dark(#17924d,#4fd19a);--bad:light-dark(#c4182b,#ff7a86);--sun:light-dark(#e6f0ea,#1f2a24);--fes:light-dark(#fde2e5,#3a1d22)}
 *{box-sizing:border-box;min-width:0}
@@ -134,6 +244,7 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0}
     <p class="help">Toca tu nombre para ver tu turno y lo que vas a cobrar. Si es la primera vez, pulsa «Nuevo usuario».</p>
     <div id="uList"></div>
     <button class="acc bigbtn" id="uNew">+ Nuevo usuario</button>
+    <div class="card" id="priv" hidden style="margin-top:14px;border:1px solid var(--line)"><b>🔒 Tus datos son solo tuyos</b><p class="note" style="margin:4px 0 0">Todo lo que escribes en esta app se guarda solo en este dispositivo. No se envía a ningún servidor y nadie más puede verlo. Si borras la app o cambias de móvil, los datos se pierden, así que guarda una copia de vez en cuando en «Ajustes generales».</p></div>
     <div class="row" style="margin-top:14px"><a href="#general" class="note" style="font-size:16px">⚙ Ajustes generales (festivos y copia de seguridad) ›</a></div>
   </section>
   <!-- NUEVO USUARIO -->
@@ -590,7 +701,7 @@ function renderInicio(){const us=ROOT.users||[],ts=todayS(),t=new Date();
   $('#uList').innerHTML=us.length?us.map(u=>{const D=diaOf(u,ts),V=vis(D),k=D.i&&incOf(u,D.i),c=catFind(u.perfil||{});const ini=(u.perfil.nombre||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
     const an=!D.i||(k&&k.tipo==='anota');let liq='';try{liq=eur(cobro(u,t.getFullYear(),t.getMonth()).liq)}catch(e){}
     return `<div class="card ucard" data-u="${esc(u.id)}" role="button" tabindex="0"><div class="av">${esc(ini)}</div><div class="tt"><b>${esc(u.perfil.nombre||'Sin nombre')}</b><small>${esc(c?catTit(c):u.perfil.categoria||'')}${liq?' · cobra este mes ≈ '+liq:''}</small></div><div><div class="sh ${an?cls(V):''}" style="${an?'':'color:var(--bad)'}">${esc(an?V:D.i)}</div><small class="note" style="display:block;text-align:center">hoy</small></div></div>`}).join('')
-   :'<div class="card"><p style="margin:0">Todavía no hay nadie. Pulsa <b>«+ Nuevo usuario»</b> y en cuatro pasos tendrás tu calendario y tu nómina.</p></div>';
+   :'<div class="card"><p style="margin:0">Todavía no hay nadie. Pulsa <b>«+ Nuevo usuario»</b> y en cinco pasos tendrás tu calendario y tu nómina.</p></div>';
   $('#uList').querySelectorAll('[data-u]').forEach(e=>{const go=()=>{ROOT.cur=e.dataset.u;setCur(e.dataset.u);saveLocal();if(DOC)persist();location.hash='#hoy'};e.onclick=go;e.onkeydown=ev=>{if(ev.key==='Enter')go()}})}
 $('#uNew').onclick=()=>wizStart(false);
 $('#hBack').onclick=()=>{location.hash='#inicio'};
@@ -640,7 +751,7 @@ function renderWiz(){const W=WZ;if(!W){location.hash='#inicio';return}const N=W.
   $('#wSteps').innerHTML=Array.from({length:N},(_,i)=>`<i class="${i<=st?'on':''}"></i>`).join('');
   $('#wBack').textContent=st===0?'Cancelar':'‹ Atrás';$('#wNext').textContent=(W.step===4||(W.step===3&&W.preset==='otro'))?(W.edit?'Guardar turno':'✓ Crear usuario'):'Siguiente ›';
   const b=$('#wBody');
-  if(W.step===0){b.innerHTML=`<h2>Nuevo usuario</h2><p class="help">Paso 1 de 5. ¿Cómo te llamas?</p><label for="wN">Nombre</label><input id="wN" autocomplete="name" placeholder="Por ejemplo: Ana García" value="${esc(W.nombre)}"><label for="wC">Centro (opcional)</label><input id="wC" placeholder="Por ejemplo: Hospital Infanta Elena" value="${esc(W.centro||'')}">`;setTimeout(()=>$('#wN')&&$('#wN').focus(),50)}
+  if(W.step===0){b.innerHTML=`<h2>Nuevo usuario</h2><p class="help">Paso 1 de 5. ¿Cómo te llamas?${window.STANDALONE?'<br><small>🔒 Lo que pongas se queda solo en este dispositivo.</small>':''}</p><label for="wN">Nombre</label><input id="wN" autocomplete="name" placeholder="Por ejemplo: Ana García" value="${esc(W.nombre)}"><label for="wC">Centro (opcional)</label><input id="wC" placeholder="Por ejemplo: Hospital Infanta Elena" value="${esc(W.centro||'')}">`;setTimeout(()=>$('#wN')&&$('#wN').focus(),50)}
   if(W.step===1){b.innerHTML=`<h2>Tu categoría</h2><p class="help">Paso 2 de 5. Búscala y tócala. Sale de la tabla de retribuciones del SAS 2026.</p>${W.cat?`<p class="ok">Elegida: ${esc(catTit(W.cat))} (grupo ${W.cat[2]})</p>`:''}<div id="wCat"></div>`;
     catPicker($('#wCat'),W.cat&&catKey(W.cat),c=>{W.cat=c;renderWiz()})}
   if(W.step===2){b.innerHTML=`<h2>Antigüedad e IRPF</h2><p class="help">Paso 3 de 5. Lo tienes en tu última nómina.</p>
@@ -680,7 +791,7 @@ $('#anio').onchange=()=>{Y=+$('#anio').value;render()};
 function view(){const v=(location.hash||'#inicio').slice(1);if(UV.includes(v))return ST?v:'inicio';if(v==='nuevo')return WZ?'nuevo':'inicio';return v==='general'?'general':'inicio'}
 function render(){if(!ROOT)return;const v=view();const home=!UV.includes(v);document.body.classList.toggle('home',home);
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  if(home){$('#hNom').textContent='Cuadrante y nómina';$('#hSub').textContent='Turnos y lo que vas a cobrar en el SAS'}
+  if(home){$('#hNom').textContent='Cuadrante y nómina';$('#hSub').textContent='Turnos y nómina del SAS'}
   else{fillYears();$('#hNom').textContent=(ST.perfil.nombre||'Mi cuadrante').trim().split(/\s+/).slice(0,2).join(' ');const c=catFind(ST.perfil);$('#hSub').textContent=(c?catTit(c):ST.perfil.categoria||'')+(ST.perfil.centro?' · '+ST.perfil.centro:'')}
   if(v==='inicio')renderInicio();if(v==='general')renderGeneral();if(v==='nuevo')renderWiz();
   if(v==='hoy')renderHoy();if(v==='mes')renderMes();if(v==='anio')renderAnio();if(v==='nomina')renderNom();if(v==='ajustes')renderAj()}
@@ -696,7 +807,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();
-if(window.STANDALONE){const APPV='19/12/2026 21:23';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){$('#priv').hidden=false;const APPV='19/12/2026 21:32';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
