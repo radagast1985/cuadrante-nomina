@@ -223,7 +223,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .pick button.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .bus{max-height:40vh;overflow:auto}.bi{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}.bi b{min-width:44px}.bi span{flex:1;font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:30;max-width:92vw}
-.toast.on{display:flex;gap:12px;align-items:center}.toast button{min-height:32px;padding:2px 10px;background:var(--bg);color:var(--ink)}
+.toast.on{display:flex;gap:12px;align-items:center}.toast button{flex:none;white-space:nowrap;min-height:32px;padding:2px 10px;background:var(--bg);color:var(--ink)}
 .big{font:700 clamp(40px,12vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--acc2)}
 .grp h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.grp h3 span{font-variant-numeric:tabular-nums;white-space:nowrap}
 .seq{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
@@ -240,10 +240,12 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0}
   <p class="note" id="conn"></p>
   <!-- INICIO: usuarios -->
   <section class="view" id="v-inicio">
+    <div class="card" id="inst" hidden style="background:var(--acc);color:#fff"><b style="font-size:18px">📲 Instálala en tu móvil</b><p style="margin:4px 0 8px;font-size:15px">Así la tendrás con su icono, como cualquier app, y funciona sin internet.</p><button id="instB" hidden style="background:#fff;color:var(--acc)">Instalar ahora</button><div id="instTx" style="font-size:15px"><b>Android (Chrome):</b> pulsa el menú ⋮ arriba a la derecha y elige «Instalar app» o «Añadir a pantalla de inicio».<br><b>iPhone (Safari):</b> pulsa el botón Compartir (el cuadrado con la flecha) y elige «Añadir a pantalla de inicio».</div></div>
     <h2>¿Quién eres?</h2>
     <p class="help">Toca tu nombre para ver tu turno y lo que vas a cobrar. Si es la primera vez, pulsa «Nuevo usuario».</p>
     <div id="uList"></div>
     <button class="acc bigbtn" id="uNew">+ Nuevo usuario</button>
+    <button class="alt bigbtn" id="uLoad" style="margin-top:8px">📂 Cargar una copia de seguridad</button>
     <div class="card" id="priv" hidden style="margin-top:14px;border:1px solid var(--line)"><b>🔒 Tus datos son solo tuyos</b><p class="note" style="margin:4px 0 0">Todo lo que escribes en esta app se guarda solo en este dispositivo. No se envía a ningún servidor y nadie más puede verlo. Si borras la app o cambias de móvil, los datos se pierden, así que guarda una copia de vez en cuando en «Ajustes generales».</p></div>
     <div class="row" style="margin-top:14px"><a href="#general" class="note" style="font-size:16px">⚙ Ajustes generales (festivos y copia de seguridad) ›</a></div>
   </section>
@@ -704,6 +706,10 @@ function renderInicio(){const us=ROOT.users||[],ts=todayS(),t=new Date();
    :'<div class="card"><p style="margin:0">Todavía no hay nadie. Pulsa <b>«+ Nuevo usuario»</b> y en cinco pasos tendrás tu calendario y tu nómina.</p></div>';
   $('#uList').querySelectorAll('[data-u]').forEach(e=>{const go=()=>{ROOT.cur=e.dataset.u;setCur(e.dataset.u);saveLocal();if(DOC)persist();location.hash='#hoy'};e.onclick=go;e.onkeydown=ev=>{if(ev.key==='Enter')go()}})}
 $('#uNew').onclick=()=>wizStart(false);
+$('#uLoad').onclick=()=>$('#bkI').click();
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instB').hidden=false;$('#instTx').hidden=true});
+$('#instB').onclick=async()=>{if(!instEv)return;instEv.prompt();const r=await instEv.userChoice.catch(()=>null);instEv=null;if(r&&r.outcome==='accepted')$('#inst').hidden=true};
+addEventListener('appinstalled',()=>{$('#inst').hidden=true});
 $('#hBack').onclick=()=>{location.hash='#inicio'};
 
 /* ---------- AJUSTES GENERALES (todos los usuarios) ---------- */
@@ -807,7 +813,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();
-if(window.STANDALONE){$('#priv').hidden=false;const APPV='19/12/2026 21:32';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='19/12/2026 21:36';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
