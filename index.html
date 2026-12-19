@@ -615,7 +615,7 @@ function restaura(txt){let o;try{o=JSON.parse(txt)}catch(e){o=null}
     if(o&&o.users){const m=migra(o);closeMod();changeRoot(R=>{R.users=m.users;R.cur=null},'Datos recuperados');return}
     if(o&&o.perfil&&o.anios){o.id=o.id||'u1';fixU(o);closeMod();changeRoot(R=>{R.users=R.users.filter(u=>u.id!==o.id);R.users.push(o)},(o.perfil.nombre||'Usuario')+' recuperado');return}
     toast('Eso no son datos de esta app')}
-$('#bkF').onclick=()=>{const b=new Blob([JSON.stringify(ROOT)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='cuadrante-copia-'+todayS()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#bkM').textContent='Copia guardada en Descargas. Guárdala en Drive o mándatela por correo.'};
+$('#bkF').onclick=async()=>{const nombre='cuadrante-copia-'+todayS()+'.json';if(!window.STANDALONE){try{const dl=await claude.use('downloads');if(!dl)throw 0;await dl.save({filename:nombre,data:JSON.stringify(ROOT)});$('#bkM').textContent='Copia guardada. Guárdala en Drive o mándatela por correo.'}catch(e){$('#bkM').textContent='No se ha podido guardar el archivo. Usa «Copiar como texto».'}return}const b=new Blob([JSON.stringify(ROOT)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='cuadrante-copia-'+todayS()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#bkM').textContent='Copia guardada en Descargas. Guárdala en Drive o mándatela por correo.'};
 $('#bkL').onclick=()=>$('#bkI').click();
 $('#bkI').onchange=async()=>{const f=$('#bkI').files[0];if(!f)return;restaura(await f.text());$('#bkI').value=''};
 
@@ -696,7 +696,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();
-if(window.STANDALONE){const APPV='19/12/2026 21:22';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){const APPV='19/12/2026 21:23';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
