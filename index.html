@@ -410,7 +410,17 @@ function itInfo(ST,y,m){const n=dim(y,m),m0=dnum(ymd(y,m,1));const out=[];let in
 /* ---------- nómina ---------- */
 function preciosY(ST,y){const P=ST.precios||{};const ks=Object.keys(P).map(Number).filter(k=>k<=y).sort((a,b)=>b-a);return {...PRECIOS_2026,...(ks.length?P[ks[0]]:P[Object.keys(P)[0]]||{})}}
 function extraImp(ST,y){const P=preciosY(ST,y),tr=+((ST.perfil||{}).trienios)||0;return r2(P.sueldoExtra)+r2(P.cd)+r2(P.trienioExtra*tr)+r2(P.pAdic)}
-function fijos(ST,y){const P=preciosY(ST,y),tr=+((ST.perfil||{}).trienios)||0;return [['001','Sueldo',P.sueldo],['005','Complemento destino',P.cd],['006','Trienios ('+tr+')',r2(P.trienio*tr)],['026','C. específico / F.R.P.',P.ce]]}
+/* carrera profesional (concepto 213), €/mes 2026 por nivel I..V (Resolución 0002/2026, anexo XI) */
+const CARRERA={A1s:[120.72,312.40,624.89,937.35,1249.77],A1:[100.64,260.38,520.75,781.11,1041.48],A2s:[78.51,203.10,406.18,609.30,812.35],A2:[65.42,169.24,338.46,494.16,676.97],
+  C1:[32.20,83.31,166.62,249.94,333.30],C2:[20.12,52.07,104.14,156.23,208.33],E:[16.10,41.68,83.31,124.99,166.62]};
+const SANIT=/ENFERM|MATR|FISIOTER|TERAPEUTA|LOGOPEDA|PODOLOG|FACULT|MEDICO|M[ÉE]DICO|FARMAC|BIOLOGO|PSIC|ODONTO|ATS|DUE/i;
+function carreraBase(ST){const C=(ST.perfil||{}).carrera;if(!C||!+C.nivel)return 0;if(+C.imp>0)return +C.imp;const p=ST.perfil,g=p.grupo||'C1';
+  const k=(g==='A1'||g==='A2')&&SANIT.test(p.categoria||'')?g+'s':g;return (CARRERA[k]||CARRERA.C1)[Math.min(5,+C.nivel)-1]}
+/* importe del mes: 2026 tal cual; años anteriores sin la subida del 1,5 % */
+function carreraMes(ST,y,m){const C=(ST.perfil||{}).carrera,b=carreraBase(ST);if(!b)return 0;const ym=y+'-'+pad(m+1);if(C.inicio&&ym<C.inicio)return 0;
+  return y<2026?r2(b/Math.pow(1.015,2026-y)):b}
+const carreraEnNomina=(ST,y,m)=>{const C=(ST.perfil||{}).carrera;return !!carreraMes(ST,y,m)&&(!C.desde||y+'-'+pad(m+1)>=C.desde)};
+function fijos(ST,y,m){const P=preciosY(ST,y),tr=+((ST.perfil||{}).trienios)||0;const cr=m!=null&&carreraEnNomina(ST,y,m)?[['213','Carrera profesional nivel '+['I','II','III','IV','V'][Math.min(5,+ST.perfil.carrera.nivel)-1],carreraMes(ST,y,m)]]:[];return [...cr,['001','Sueldo',P.sueldo],['005','Complemento destino',P.cd],['006','Trienios ('+tr+')',r2(P.trienio*tr)],['026','C. específico / F.R.P.',P.ce]].sort((a,b)=>a[0].localeCompare(b[0]))}
 /* complementaria que genera el mes m (se cobra el mes siguiente) */
 function complementaria(ST,y,m){const P=preciosY(ST,y),pf=ST.perfil||{},n=dim(y,m);const pl=pluses(ST,y,m);const it=itInfo(ST,y,m).length;
   let vac=0;for(let d=1;d<=n;d++)if(esVac(ST,diaOf(ST,ymd(y,m,d))))vac++;
@@ -423,9 +433,9 @@ function complementaria(ST,y,m){const P=preciosY(ST,y),pf=ST.perfil||{},n=dim(y,
   return {L,tot:r2(L.reduce((s,x)=>s+x[2],0)),pl,vac,it}}
 function baseReguladora(ST,y,m,inicio){const A=(ST.anios||{})[y]||{};if(A.br&&+A.br>0)return +A.br;
   const i=dnum(inicio);const pd=new Date(i*864e5);let py=pd.getUTCFullYear(),pm=pd.getUTCMonth()-1;if(pm<0){pm=11;py--}
-  const f=fijos(ST,py).reduce((s,x)=>s+x[2],0),pr=2*extraImp(ST,py)/12,c=complementaria(ST,py,pm).tot;return (f+pr+c)/30}
+  const f=fijos(ST,py,pm).reduce((s,x)=>s+x[2],0),pr=2*extraImp(ST,py)/12,c=complementaria(ST,py,pm).tot;return (f+pr+c)/30}
 /* nómina normal del mes m */
-function normal(ST,y,m){const n=dim(y,m),it=itInfo(ST,y,m),fx=fijos(ST,y),fT=fx.reduce((s,x)=>s+x[2],0),pr=2*extraImp(ST,y)/12;const f=(n-it.length)/n;
+function normal(ST,y,m){const n=dim(y,m),it=itInfo(ST,y,m),fx=fijos(ST,y,m),fT=fx.reduce((s,x)=>s+x[2],0),pr=2*extraImp(ST,y)/12;const f=(n-it.length)/n;
   const L=fx.map(([c,t,v])=>[c,t+(it.length?' ('+(n-it.length)+'/'+n+')':''),r2(v*f)]);
   if(it.length){let emp=0,ss=0;const br=baseReguladora(ST,y,m,it[0].inicio);
     for(const x of it){if(x.k<=3)continue;if(x.k<=15)emp+=0.6*br;else if(x.k<=20)ss+=0.6*br;else ss+=0.75*br}
@@ -454,6 +464,10 @@ function cobro(ST,y,m){const pf=ST.perfil||{},P=preciosY(ST,y),irpf=(+pf.irpf||0
     const L=[['001','Sueldo'+sf,r2(P2.sueldoExtra*f)],['005','Complemento destino'+sf,r2(P2.cd*f)],['006','Trienios'+sf,r2(P2.trienioExtra*tr*f)],['158','Paga adicional'+sf,r2(P2.pAdic*f)]];
     G.push({k:'extra',t:'Paga extra de '+(m===5?'junio':'diciembre'),L,dev:r2(L.reduce((s,x)=>s+x[2],0)),bc:0,itExtra:it})}
   if(m===6){const cr=crpInfo(ST,y);if(cr.v>0)G.push({k:'crp',t:'Productividad (C.R.P.) de '+(y-1),L:[['198',cr.txt,cr.v]],dev:cr.v,bc:cr.v})}
+  {const C=pf.carrera;if(C&&C.desde&&C.desde===y+'-'+pad(m+1)&&C.inicio&&C.inicio<C.desde){const L=[];let a=C.inicio;
+    while(a<C.desde){const ay=+a.slice(0,4),am=+a.slice(5)-1,v=carreraMes(ST,ay,am);if(v){const l=L.find(x=>x[3]===ay);if(l){l[2]=r2(l[2]+v);l[4]++}else L.push(['213','',v,ay,1])}a=am===11?(ay+1)+'-01':ay+'-'+pad(am+2)}
+    const LL=L.map(x=>['213','Atrasos carrera profesional '+x[3]+' ('+x[4]+' meses)',x[2]]);const dv=r2(LL.reduce((s,x)=>s+x[2],0));
+    if(dv)G.push({k:'carrera',t:'Atrasos de carrera profesional',L:LL,dev:dv,bc:dv})}}
   const ot=+((A.otros||{})[m])||0;if(ot)G.push({k:'otros',t:'Otros (atrasos, ajustes…)',L:[['—','Puesto a mano',ot]],dev:ot,bc:ot});
   for(const g of G){g.irpf=r2(g.dev*irpf);g.ss=r2(g.bc*P.ss/100);g.fp=r2(g.bc*P.fp/100);g.liq=r2(g.dev-g.irpf-g.ss-g.fp)}
   const s=k=>r2(G.reduce((a,g)=>a+g[k],0));return {G,dev:s('dev'),irpf:s('irpf'),ss:s('ss'),fp:s('fp'),liq:s('liq')}}
@@ -675,7 +689,8 @@ function catPicker(box,sel,onPick){box.innerHTML=`<input class="cQ" placeholder=
   q.oninput=draw;draw()}
 function aplicaCat(S,c){const p=S.perfil;p.categoria=catTit(c);p.catKey=catKey(c);p.grupo=c[2];p.nivel=c[3];
   const viejo=preciosY(S,2026);const mismo=(S.precios&&S.precios[2026]&&+S.precios[2026].sueldo===c[4]&&+S.precios[2026].ce===c[6]);
-  const P=preciosCat(c,0,0);const[pn,pf]=prorrataEst(S,P);const nv=preciosCat(c,mismo?viejo.prorNoche:pn,mismo?viejo.prorFest:pf);
+  const P=preciosCat(c,0,0);const[pn,pf]=prorrataEst(S,P);const tiene=S.precios&&S.precios[2026]&&+S.precios[2026].prorNoche>0;/* la prorrata de vacaciones sale de las nóminas reales: no se pisa al cambiar de categoría */
+  const nv=preciosCat(c,tiene?viejo.prorNoche:pn,tiene?viejo.prorFest:pf);
   S.precios={...(S.precios||{}),2026:nv};for(const y of Object.keys(S.precios))if(+y>2026&&!mismo)delete S.precios[y]}
 function turnoTxt(T){const s=T.seq||[];if(!s.length)return 'Sin turno.';const u=[...new Set(s)].filter(t=>t!=='D');
   return (s.length===7&&T.festLibre&&u.length===1?NOMT[u[0]]+' de lunes a viernes (festivos libres)':'Rueda de '+s.length+' días ('+u.map(t=>NOMT[t].toLowerCase()).join(', ')+'), empezando el '+(T.inicio||'').split('-').reverse().join('/'))}
@@ -684,6 +699,9 @@ function renderAj(){const p=ST.perfil;const c=catFind(p);
    <div style="grid-column:1/-1"><label>Categoría</label><div class="row"><span style="flex:1">${esc(c?catTit(c):p.categoria||'Sin elegir')}<br><small class="note">Grupo ${esc(p.grupo||'–')}, nivel ${esc(p.nivel||'–')}</small></span><button class="alt sm" id="p_cat">Cambiar</button></div></div>
    <div><label for="p_trienios">Trienios (cada 3 años trabajados)</label><input id="p_trienios" type="number" min="0" inputmode="numeric" value="${esc(p.trienios??0)}"></div>
    <div><label for="p_irpf">IRPF (%) de tu nómina</label><input id="p_irpf" type="number" step="0.01" inputmode="decimal" value="${esc(p.irpf??0)}"></div>
+   <div><label for="p_cn">Carrera profesional (nivel)</label><select id="p_cn">${['Sin carrera','Nivel I','Nivel II','Nivel III','Nivel IV','Nivel V'].map((l,i)=>`<option value="${i}" ${+((p.carrera||{}).nivel||0)===i?'selected':''}>${l}</option>`).join('')}</select><small class="note">${carreraBase(ST)?eur(carreraBase(ST))+' al mes':''}</small></div>
+   <div><label for="p_cd">Se cobra en la nómina desde</label><input id="p_cd" type="month" value="${esc((p.carrera||{}).desde||'')}"></div>
+   <div><label for="p_ci">Nivel reconocido desde (para los atrasos)</label><input id="p_ci" type="month" value="${esc((p.carrera||{}).inicio||'')}"></div>
    <div style="grid-column:1/-1"><label for="p_nota">Nota de tu evaluación para la productividad (C.R.P.), en %</label><input id="p_nota" type="number" step="0.01" min="0" max="100" inputmode="decimal" value="${esc(p.crpNota??100)}"><small class="note">La productividad de cada año se cobra en julio del siguiente: ${eur(+preciosY(ST,2026).crpMax||0)} como máximo en tu puesto × tu nota.</small></div>
    <div style="grid-column:1/-1"><label for="p_centro">Centro (opcional)</label><input id="p_centro" value="${esc(p.centro)}"></div>
    <div style="grid-column:1/-1"><label><input type="checkbox" id="p_tur" ${p.turnicidad!==false?'checked':''}> Cobro turnicidad (hago mañanas, tardes y noches)</label></div>`;
@@ -706,7 +724,7 @@ $('#tuS').onclick=()=>{const seq=[...$('#tuSeq').querySelectorAll('.sq')].map(i=
 $('#tuW').onclick=()=>wizStart(true);
 $('#colS').onclick=()=>change(S=>{const o={};$('#colF').querySelectorAll('[data-col]').forEach(i=>{const k=i.dataset.col,def=defCol(k);if(i.value.toLowerCase()!==def)o[k]=i.value});S.colores=o},'Colores guardados');
 $('#colR').onclick=()=>change(S=>{delete S.colores},'Colores de siempre');
-$('#perS').onclick=()=>change(S=>{const p=S.perfil;p.nombre=$('#p_nombre').value.trim()||p.nombre;p.centro=$('#p_centro').value.trim();for(const k of ['trienios','irpf'])p[k]=+$('#p_'+k).value||0;p.crpNota=Math.max(0,Math.min(100,+$('#p_nota').value||0));p.turnicidad=$('#p_tur').checked},'Datos guardados');
+$('#perS').onclick=()=>change(S=>{const p=S.perfil;p.nombre=$('#p_nombre').value.trim()||p.nombre;p.centro=$('#p_centro').value.trim();for(const k of ['trienios','irpf'])p[k]=+$('#p_'+k).value||0;p.crpNota=Math.max(0,Math.min(100,+$('#p_nota').value||0));{const n=+$('#p_cn').value;if(n)p.carrera={...(p.carrera||{}),nivel:n,desde:$('#p_cd').value,inicio:$('#p_ci').value||$('#p_cd').value};else delete p.carrera}p.turnicidad=$('#p_tur').checked},'Datos guardados');
 $('#hoS').onclick=()=>change(S=>{for(const k of ['M','T','N'])S.horarios[k]=[+$('#h_'+k+'a').value||0,+$('#h_'+k+'b').value||0]},'Horarios guardados');
 $('#prS').onclick=()=>change(S=>{S.precios=S.precios||{};const o={};for(const el of $('#prF').querySelectorAll('input'))o[el.id.slice(2)]=+el.value||0;S.precios[Y]=o},'Importes de '+Y+' guardados');
 $('#joS').onclick=()=>change(S=>{for(const el of $('#joF').querySelectorAll('input'))S.jornada[el.id.slice(2)]=+el.value||0},'Jornada guardada');
@@ -852,7 +870,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();
-if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='20/12/2026 00:32';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='29/12/2026 09:31';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
