@@ -296,7 +296,7 @@ html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}.toast{width
     <div id="uList"></div>
     <button class="acc bigbtn" id="uNew">+ Nuevo usuario</button>
     <button class="alt bigbtn" id="uLoad" style="margin-top:8px">📂 Cargar una copia de seguridad</button>
-    <div class="card" id="priv" hidden style="margin-top:14px;border:1px solid var(--line)"><b>🔒 Tus datos son solo tuyos</b><p class="note" style="margin:4px 0 0">Todo lo que escribes en esta app se guarda solo en este dispositivo. No se envía a ningún servidor y nadie más puede verlo. Si borras la app o cambias de móvil, los datos se pierden, así que guarda una copia de vez en cuando en «Ajustes generales».</p></div>
+    <div class="card" id="priv" hidden style="margin-top:14px;border:1px solid var(--line)"><b>🔒 Tus datos son solo tuyos</b><p class="note" style="margin:4px 0 0">Todo lo que escribes en esta app se guarda solo en este dispositivo. No se envía a ningún servidor y nadie más puede verlo, salvo los comentarios que tú decidas mandar en «Enviar comentarios». Si borras la app o cambias de móvil, los datos se pierden, así que guarda una copia de vez en cuando en «Ajustes generales».</p></div>
     <div class="row" style="margin-top:14px"><a href="#general" class="note" style="font-size:16px">⚙ Ajustes generales (festivos y copia de seguridad) ›</a></div>
   </section>
   <!-- NUEVO USUARIO -->
@@ -313,6 +313,16 @@ html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}.toast{width
       <details style="margin-top:8px"><summary>Añadir un festivo</summary><div class="f2"><div><label for="feF">Fecha</label><input id="feF" type="date"></div><div><label for="feD">Nombre</label><input id="feD"></div><div><label><input type="checkbox" id="feE"> Especial (doble)</label></div><div><button class="acc" id="feA">Añadir</button></div></div></details>
       <div class="row" style="margin-top:8px"><button class="alt" id="bkN">Crear el año siguiente</button></div></div></div>
     <div class="sub" data-s="novedades"><h2>Novedades</h2><p class="help">Lo que ha ido cambiando en la app, de lo más nuevo a lo más antiguo.</p><div id="novL"></div></div>
+    <div class="sub" data-s="comentarios"><h2>Enviar comentarios</h2><p class="help">¿Algo que mejorar, algo que falla o que no se entiende? Cuéntalo aquí.</p><div class="card">
+      <div class="fld"><label for="coT">¿Qué es?</label><select id="coT"><option>Una mejora</option><option>Algo que falla</option><option>Una duda</option></select></div>
+      <div class="fld"><label for="coX">Tu comentario</label><textarea id="coX" rows="6" maxlength="1200" placeholder="Por ejemplo: me gustaría que…"></textarea></div>
+      <h3>Quién lo envía</h3>
+      <div class="fld"><label for="coN">Nombre y apellidos</label><input id="coN" autocomplete="name" maxlength="80"></div>
+      <div class="fld"><label for="coE">Correo electrónico</label><input id="coE" type="email" inputmode="email" autocomplete="email" maxlength="100"><small class="note">Para poder contestarte. Solo lo escribes la primera vez.</small></div>
+      <div class="fld"><label for="coC">Categoría (si quieres)</label><input id="coC" maxlength="120"></div>
+      <div class="fld"><label for="coH">Centro y servicio (si quieres)</label><input id="coH" maxlength="120"></div>
+      <button class="acc bigbtn" id="coB" style="width:100%"></button><p id="coM" class="note" role="status"></p>
+      <p class="note" style="margin-bottom:0">🔒 Se envía solo lo que ves en esta página: tu comentario y tus datos, para saber quién lo manda. Los lee la persona que lleva la app y no se usan para nada más. Tu cuadrante y tu nómina no se mandan.</p></div></div>
     <div class="sub" data-s="copia"><h2>Copia de seguridad</h2><div class="card"><p class="note" id="bkTx">Los datos se guardan en tu cuenta de Claude y en este móvil. Si quieres, haz una copia y guárdala en Drive o en el correo.</p><div class="row"><button class="acc bigbtn" id="bkF">Guardar una copia</button><button class="alt bigbtn" id="bkL">Cargar una copia</button><input type="file" id="bkI" accept=".json,application/json" hidden></div><details style="margin-top:8px"><summary>Hacerlo con texto, sin archivo</summary><div class="row"><button class="alt" id="bkC">Copiar como texto</button><button class="alt" id="bkP">Pegar texto</button></div></details><p id="bkM" class="note"></p></div></div>
   </section>
   <!-- HOY -->
@@ -821,17 +831,17 @@ function aplicaCat(S,c){const p=S.perfil;p.categoria=catTit(c);p.catKey=catKey(c
   S.precios={...(S.precios||{}),2026:nv};for(const y of Object.keys(S.precios))if(+y>2026&&!mismo)delete S.precios[y]}
 function turnoTxt(T){const s=T.seq||[];if(!s.length)return 'Sin turno.';const u=[...new Set(s)].filter(t=>t!=='D');
   return (s.length===7&&T.festLibre&&u.length===1?NOMT[u[0]]+' de lunes a viernes (festivos libres)':'Rueda de '+s.length+' días ('+u.map(t=>NOMT[t].toLowerCase()).join(', ')+'), empezando el '+(T.inicio||'').split('-').reverse().join('/'))}
-const IC={datos:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',nomina:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',turno:'<path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/>',horarios:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dias:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',festivos:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 15l2 2 4-4"/>',colores:'<path d="M12 3s7 7 7 11a7 7 0 0 1-14 0c0-4 7-11 7-11z"/>',novedades:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',copia:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',importes:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6"/>',codigos:'<path d="M4 6h16M4 12h16M4 18h10"/>',borrar:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>'};
+const IC={datos:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',nomina:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',turno:'<path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/>',horarios:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dias:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',festivos:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 15l2 2 4-4"/>',colores:'<path d="M12 3s7 7 7 11a7 7 0 0 1-14 0c0-4 7-11 7-11z"/>',novedades:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',comentarios:'<path d="M4 4h16v12H10l-5 4v-4H4zM8 8.5h8M8 12h5"/>',copia:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',importes:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6"/>',codigos:'<path d="M4 6h16M4 12h16M4 18h10"/>',borrar:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>'};
 /* menú de ajustes: cada fila enseña lo que hay puesto ahora */
 const menuH=l=>'<div class="menu">'+l.map(([k,t,d,b])=>`<a href="#${b||'ajustes'}-${k}"${k==='borrar'?' class="del"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span class="tt"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="ch" aria-hidden="true">›</span></a>`).join('')+'</div>';
-const MFES=b=>['festivos','Festivos','Nacionales, de Andalucía y locales',b],MCOP=b=>['copia','Copia de seguridad','Guardar tus datos o recuperarlos',b],MNOV=b=>['novedades','Novedades','Qué ha cambiado en la app',b];
+const MFES=b=>['festivos','Festivos','Nacionales, de Andalucía y locales',b],MCOP=b=>['copia','Copia de seguridad','Guardar tus datos o recuperarlos',b],MNOV=b=>['novedades','Novedades','Qué ha cambiado en la app',b],MCOM=b=>['comentarios','Enviar comentarios','Ideas para mejorar, fallos o dudas',b];
 const plu=(n,a,b)=>n+' '+(+n===1?a:b);
 function renderMenu(){const p=ST.perfil,c=catFind(p),H=ST.horarios,J=ST.jornada,nc=+((p.carrera||{}).nivel||0),L=ST.turno.seq||[];
   const g=(t,l)=>`<h3 class="mgr">${t}</h3>`+menuH(l);const h=k=>H[k][0]+'–'+H[k][1]+' h';
   const u=[...new Set(L)].filter(t=>t!=='D');
   $('#aMenu').innerHTML=g('Sobre ti',[['datos','Mis datos',(c?catTit(c)+' · ':'')+plu(p.trienios||0,'trienio','trienios')],['nomina','Mi nómina','IRPF '+String(p.irpf??0).replace('.',',')+' %'+(nc?' · carrera nivel '+['','I','II','III','IV','V'][nc]:'')]])
    +g('Tu calendario',[['turno','Mi turno',L.length===7&&ST.turno.festLibre&&u.length===1?NOMT[u[0]]+' de lunes a viernes':'Rueda de '+plu(L.length,'día','días')],['horarios','Horario de los turnos','Mañana '+h('M')+' · Tarde '+h('T')+' · Noche '+h('N')],['dias','Vacaciones y horas',J.vac+' días de vacaciones · '+J.ap+' asuntos propios'],MFES()])
-   +g('La app',[['colores','Colores','De los turnos y de los códigos'],MCOP(),MNOV()])
+   +g('La app',[['colores','Colores','De los turnos y de los códigos'],MCOP(),MNOV(),MCOM()])
    +g('Casi nunca hace falta tocarlo',[['importes','Importes del SAS','Sueldo, complementos y precio de los pluses'],['codigos','Códigos de Gerhonte',plu(incs().length,'código','códigos')+': vacaciones, permisos, bajas…'],['borrar','Borrar este usuario','Quita sus datos y su calendario']])}
 const fN=(id,l,v,o={})=>`<div class="fld"><label for="${id}">${l}</label><input id="${id}" type="number" step="${o.step||'0.01'}" inputmode="decimal" value="${esc(v??'')}"${o.ph!=null?` placeholder="${esc(String(o.ph).replace('.',','))} (automático)"`:''}>${o.n?`<small class="note">${o.n}</small>`:''}</div>`;
 function renderAj(){if(DIRTY)return;/* no pisar lo que se está escribiendo */
@@ -935,7 +945,7 @@ $('#hBack').onclick=()=>go(sub()?'#'+base():'#inicio');
 let FY=null;
 const allYears=()=>[...new Set((ROOT.users||[]).flatMap(u=>Object.keys(u.anios||{}).map(Number)))].sort();
 function refFest(y){const u=(ROOT.users||[])[0];return u?((u.anios||{})[y]||{}).fest||[]:[]}
-function renderGeneral(){$('#gMenu').innerHTML=menuH([MFES('general'),MCOP('general'),MNOV('general')]);renderNov();const ys=allYears();if(FY==null||!ys.includes(FY))FY=ys.includes(new Date().getFullYear())?new Date().getFullYear():ys[ys.length-1];
+function renderGeneral(){$('#gMenu').innerHTML=menuH([MFES('general'),MCOP('general'),MNOV('general'),MCOM('general')]);renderNov();renderCom();const ys=allYears();if(FY==null||!ys.includes(FY))FY=ys.includes(new Date().getFullYear())?new Date().getFullYear():ys[ys.length-1];
   $('#feY').innerHTML=ys.map(y=>`<option ${y===FY?'selected':''}>${y}</option>`).join('');$('#feT').textContent='Año '+(FY||'');
   $('#tFe').innerHTML=refFest(FY).slice().sort((x,z)=>x.f.localeCompare(z.f)).map(f=>`<tr><td>${f.f.split('-').reverse().join('/')} <small class="note">${WL[wdN(dnum(f.f))]}</small></td><td>${esc(f.d)}</td><td>${f.esp?'<b>Doble</b>':''}</td><td style="text-align:right"><button class="alt sm" data-fx="${esc(f.f)}">Quitar</button></td></tr>`).join('')||'<tr><td class="note">'+(ROOT.users.length?'Sin festivos.':'Crea primero un usuario.')+'</td></tr>';
   $('#tFe').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>changeRoot(R=>{for(const u of R.users){const a=(u.anios||{})[FY];if(a)a.fest=(a.fest||[]).filter(f=>f.f!==b.dataset.fx)}},'Festivo quitado'))}
@@ -954,6 +964,24 @@ function restaura(txt){let o;try{o=JSON.parse(txt)}catch(e){o=null}
 $('#bkF').onclick=async()=>{const nombre='cuadrante-copia-'+todayS()+'.json';if(!window.STANDALONE){try{const dl=await claude.use('downloads');if(!dl)throw 0;await dl.save({filename:nombre,data:JSON.stringify(ROOT)});$('#bkM').textContent='Copia guardada. Guárdala en Drive o mándatela por correo.'}catch(e){$('#bkM').textContent='No se ha podido guardar el archivo. Usa «Copiar como texto».'}return}const b=new Blob([JSON.stringify(ROOT)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='cuadrante-copia-'+todayS()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#bkM').textContent='Copia guardada en Descargas. Guárdala en Drive o mándatela por correo.'};
 $('#bkL').onclick=()=>$('#bkI').click();
 $('#bkI').onchange=async()=>{const f=$('#bkI').files[0];if(!f)return;restaura(await f.text());$('#bkI').value=''};
+
+/* ---------- ENVIAR COMENTARIOS ----------
+   van al formulario de Google «Comentarios de la app», que tiene una sola pregunta. La web lo envía directamente; dentro de Claude no se puede llamar a Google, así que ahí se abre el formulario ya escrito */
+const COFORM='https://docs.google.com/forms/d/e/1FAIpQLSfskl8MJAsCblczlC3iXzwWaEPreWYcLq9s14kc7CTjDJbUfw/',COQ='entry.865898870';
+$('#coB').textContent=window.STANDALONE?'Enviar':'Seguir en el formulario';
+/* nombre, categoría y centro salen de «Mis datos»; se pueden cambiar antes de enviar. El correo se escribe una vez: queda en este móvil, por usuario */
+const COKEY=LKEY2.replace(/v2$/,'comentarios'),comG=()=>{try{return JSON.parse(localStorage.getItem(COKEY))||{}}catch(e){return {}}};
+let coU;function renderCom(){const u=base()==='ajustes'?ST:null,k=u?u.id:'';if(coU===k)return;coU=k;const p=u?u.perfil:{},c=u&&catFind(p);$('#coN').value=p.nombre||'';$('#coC').value=c?catTit(c):p.categoria||'';$('#coH').value=p.centro||'';$('#coE').value=(comG()[k]||{}).e||''}
+$('#coB').onclick=async()=>{const m=$('#coM'),b=$('#coB'),v=k=>$(k).value.trim(),x=v('#coX'),falta=(k,q)=>{m.textContent=q;$(k).focus()};
+  if(!x)return falta('#coX','Escribe primero tu comentario.');if(!v('#coN'))return falta('#coN','Falta tu nombre.');if(!/^\S+@\S+\.\S+$/.test(v('#coE')))return falta('#coE','Falta tu correo, o no está bien escrito.');
+  if(coU)try{localStorage.setItem(COKEY,JSON.stringify({...comG(),[coU]:{e:v('#coE')}}))}catch(z){}
+  const cu=[$('#coT').value+': '+x,'',...[['Nombre','#coN'],['Correo','#coE'],['Categoría','#coC'],['Centro y servicio','#coH']].filter(z=>v(z[1])).map(z=>z[0]+': '+v(z[1]))].join('\n'),q=new URLSearchParams({[COQ]:cu});
+  if(!window.STANDALONE){const l=document.createElement('a');l.target='_blank';l.rel='noopener';l.href=COFORM+'viewform?usp=pp_url&'+q;document.body.appendChild(l);l.click();l.remove();m.textContent='Se ha abierto el formulario con tu texto. Pulsa allí «Enviar» para terminar.';return}
+  /* Google no deja leer su respuesta desde otra web: si no hay error, el envío ha salido, pero no se sabe más */
+  b.disabled=true;m.textContent='Enviando…';
+  try{await fetch(COFORM+'formResponse',{method:'POST',mode:'no-cors',credentials:'omit',body:q});$('#coX').value='';m.textContent='Comentario enviado. ¡Gracias!'}
+  catch(z){m.textContent='No se ha podido enviar. Mira si tienes internet y vuelve a pulsar «Enviar»: tu texto sigue aquí.'}
+  b.disabled=false};
 
 /* ---------- NUEVO USUARIO (paso a paso) ---------- */
 const RUEDA6=[...Array(7).fill('M'),'D','D','D','N','N','N','N','D','M','M','M','M','D','D',...Array(7).fill('T'),'N','N','N',...Array(11).fill('D')];
@@ -1013,7 +1041,7 @@ const UV=['hoy','mes','anio','nomina','ajustes'];
 function ensureY(){if(!ST.anios[Y])ST.anios[Y]={fest:[],dias:{}};fillYears()}
 function fillYears(){if(!ST)return;const ys=[...new Set([...Object.keys(ST.anios).map(Number),Y])].sort();$('#anio').innerHTML=ys.map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}
 $('#anio').onchange=()=>{const y=+$('#anio').value;$('#anio').value=Y;guarda(()=>{Y=y;$('#anio').value=y;render()})};
-const GEN=['festivos','copia','novedades'],SUBS=['datos','nomina','turno','horarios','dias','colores','importes','codigos','borrar',...GEN];
+const GEN=['festivos','copia','novedades','comentarios'],SUBS=['datos','nomina','turno','horarios','dias','colores','importes','codigos','borrar',...GEN];
 /* la dirección es #apartado o #apartado-página: #ajustes-nomina, #general-copia */
 const base=()=>(CURH||'#inicio').slice(1).split('-')[0];
 function sub(){const b=base(),x=(CURH||'').split('-')[1]||'';return (b==='ajustes'&&SUBS.includes(x))||(b==='general'&&GEN.includes(x))?x:''}
@@ -1063,6 +1091,7 @@ function addY2027(S){if(!S||!S.anios||S.anios[2027])return false;const F=(f,d,es
    Para anunciar un cambio se añade una línea ARRIBA con el número siguiente: [número, 'AAAA-MM-DD', 'título', 'qué cambia, en palabras sencillas'].
    Cada móvil recuerda el último número visto y enseña solo los posteriores. Un arreglo que nadie va a notar no se anuncia. */
 const NOVEDADES=[
+  [7,'2026-12-29','Envía tus comentarios','En Ajustes, «Enviar comentarios» sirve para proponer mejoras, avisar de un fallo o preguntar una duda.'],
   [6,'2026-12-29','Tus trienios, en «Mis datos»','Pon cuándo cumples el próximo trienio y la app calcula los días extra de vacaciones y de asuntos propios por antigüedad.'],
   [5,'2026-12-29','El año entero, más claro','En «Mi año» hay un mes por fila, con la letra del turno en grande. Toca un día para cambiarlo.'],
   [4,'2026-12-29','Tocar un día es más sencillo','Primero salen los turnos y lo más usado. Lo demás se abre aparte.'],
@@ -1082,7 +1111,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();const conNov=(window.STANDALONE||ROOT.users.length)&&novedades();
-if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='29/12/2026 23:15';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV&&!conNov)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='29/12/2026 23:30';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV&&!conNov)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
