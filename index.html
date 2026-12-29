@@ -409,7 +409,10 @@ function itInfo(ST,y,m){const n=dim(y,m),m0=dnum(ymd(y,m,1));const out=[];let in
 
 /* ---------- nómina ---------- */
 function preciosY(ST,y){const P=ST.precios||{};const ks=Object.keys(P).map(Number).filter(k=>k<=y).sort((a,b)=>b-a);return {...PRECIOS_2026,...(ks.length?P[ks[0]]:P[Object.keys(P)[0]]||{})}}
-function extraImp(ST,y){const P=preciosY(ST,y),tr=+((ST.perfil||{}).trienios)||0;return r2(P.sueldoExtra)+r2(P.cd)+r2(P.trienioExtra*tr)+r2(P.pAdic)}
+/* trienios del mes: los que tiene ahora + 1 desde el mes siguiente a cumplir el próximo */
+function trN(ST,y,m){const p=ST.perfil||{},n=+p.trienios||0;if(!p.trienioSig||m==null)return n;const d=p.trienioSig;let yy=+d.slice(0,4),mm=+d.slice(5,7);if(mm===12){yy++;mm=1}else mm++;
+  return n+((y*12+m)>=(yy*12+mm-1)?1:0)}
+function extraImp(ST,y,m){const P=preciosY(ST,y),tr=trN(ST,y,m);return r2(P.sueldoExtra)+r2(P.cd)+r2(P.trienioExtra*tr)+r2(P.pAdic)}
 /* carrera profesional (concepto 213), €/mes 2026 por nivel I..V (Resolución 0002/2026, anexo XI) */
 const CARRERA={A1s:[120.72,312.40,624.89,937.35,1249.77],A1:[100.64,260.38,520.75,781.11,1041.48],A2s:[78.51,203.10,406.18,609.30,812.35],A2:[65.42,169.24,338.46,494.16,676.97],
   C1:[32.20,83.31,166.62,249.94,333.30],C2:[20.12,52.07,104.14,156.23,208.33],E:[16.10,41.68,83.31,124.99,166.62]};
@@ -420,7 +423,7 @@ function carreraBase(ST){const C=(ST.perfil||{}).carrera;if(!C||!+C.nivel)return
 function carreraMes(ST,y,m){const C=(ST.perfil||{}).carrera,b=carreraBase(ST);if(!b)return 0;const ym=y+'-'+pad(m+1);if(C.inicio&&ym<C.inicio)return 0;
   return y<2026?r2(b/Math.pow(1.015,2026-y)):b}
 const carreraEnNomina=(ST,y,m)=>{const C=(ST.perfil||{}).carrera;return !!carreraMes(ST,y,m)&&(!C.desde||y+'-'+pad(m+1)>=C.desde)};
-function fijos(ST,y,m){const P=preciosY(ST,y),tr=+((ST.perfil||{}).trienios)||0;const cr=m!=null&&carreraEnNomina(ST,y,m)?[['213','Carrera profesional nivel '+['I','II','III','IV','V'][Math.min(5,+ST.perfil.carrera.nivel)-1],carreraMes(ST,y,m)]]:[];return [...cr,['001','Sueldo',P.sueldo],['005','Complemento destino',P.cd],['006','Trienios ('+tr+')',r2(P.trienio*tr)],['026','C. específico / F.R.P.',P.ce]].sort((a,b)=>a[0].localeCompare(b[0]))}
+function fijos(ST,y,m){const P=preciosY(ST,y),tr=trN(ST,y,m);const cr=m!=null&&carreraEnNomina(ST,y,m)?[['213','Carrera profesional nivel '+['I','II','III','IV','V'][Math.min(5,+ST.perfil.carrera.nivel)-1],carreraMes(ST,y,m)]]:[];return [...cr,['001','Sueldo',P.sueldo],['005','Complemento destino',P.cd],['006','Trienios ('+tr+')',r2(P.trienio*tr)],['026','C. específico / F.R.P.',P.ce]].sort((a,b)=>a[0].localeCompare(b[0]))}
 /* complementaria que genera el mes m (se cobra el mes siguiente) */
 function complementaria(ST,y,m){const P=preciosY(ST,y),pf=ST.perfil||{},n=dim(y,m);const pl=pluses(ST,y,m);const it=itInfo(ST,y,m).length;
   let vac=0;for(let d=1;d<=n;d++)if(esVac(ST,diaOf(ST,ymd(y,m,d))))vac++;
@@ -433,9 +436,9 @@ function complementaria(ST,y,m){const P=preciosY(ST,y),pf=ST.perfil||{},n=dim(y,
   return {L,tot:r2(L.reduce((s,x)=>s+x[2],0)),pl,vac,it}}
 function baseReguladora(ST,y,m,inicio){const A=(ST.anios||{})[y]||{};if(A.br&&+A.br>0)return +A.br;
   const i=dnum(inicio);const pd=new Date(i*864e5);let py=pd.getUTCFullYear(),pm=pd.getUTCMonth()-1;if(pm<0){pm=11;py--}
-  const f=fijos(ST,py,pm).reduce((s,x)=>s+x[2],0),pr=2*extraImp(ST,py)/12,c=complementaria(ST,py,pm).tot;return (f+pr+c)/30}
+  const f=fijos(ST,py,pm).reduce((s,x)=>s+x[2],0),pr=2*extraImp(ST,py,pm)/12,c=complementaria(ST,py,pm).tot;return (f+pr+c)/30}
 /* nómina normal del mes m */
-function normal(ST,y,m){const n=dim(y,m),it=itInfo(ST,y,m),fx=fijos(ST,y,m),fT=fx.reduce((s,x)=>s+x[2],0),pr=2*extraImp(ST,y)/12;const f=(n-it.length)/n;
+function normal(ST,y,m){const n=dim(y,m),it=itInfo(ST,y,m),fx=fijos(ST,y,m),fT=fx.reduce((s,x)=>s+x[2],0),pr=2*extraImp(ST,y,m)/12;const f=(n-it.length)/n;
   const L=fx.map(([c,t,v])=>[c,t+(it.length?' ('+(n-it.length)+'/'+n+')':''),r2(v*f)]);
   if(it.length){let emp=0,ss=0;const br=baseReguladora(ST,y,m,it[0].inicio);
     for(const x of it){if(x.k<=3)continue;if(x.k<=15)emp+=0.6*br;else if(x.k<=20)ss+=0.6*br;else ss+=0.75*br}
@@ -457,7 +460,7 @@ function cobro(ST,y,m){const pf=ST.perfil||{},P=preciosY(ST,y),irpf=(+pf.irpf||0
   const no=normal(ST,y,m);G.push({k:'normal',t:'Nómina de '+MESES[m].toLowerCase(),L:no.L,dev:no.tot,bc:no.bc});
   const py=m?y:y-1,pm=m?m-1:11;const co=complementaria(ST,py,pm);
   G.push({k:'comp',t:'Complementaria (pluses de '+MESES[pm].toLowerCase()+(py!==y?' de '+py:'')+')',L:co.L,dev:co.tot,bc:co.tot,info:co});
-  if(m===5||m===11){const P2=preciosY(ST,y),tr=+pf.trienios||0;
+  if(m===5||m===11){const P2=preciosY(ST,y),tr=trN(ST,y,m);
     /* la extra se devenga por semestre (dic-may / jun-nov); los días de IT ya llevan su parte en la prestación y se descuentan */
     const a=m===5?dnum(ymd(y-1,11,1)):dnum(ymd(y,5,1)),b=m===5?dnum(ymd(y,4,31)):dnum(ymd(y,10,30));let it=0;for(let d=a;d<=b;d++)if(esIT(ST,diaOf(ST,dstr(d))))it++;
     const tot=b-a+1,f=(tot-it)/tot,sf=it?' ('+(tot-it)+'/'+tot+' días)':'';
@@ -698,6 +701,7 @@ function renderAj(){const p=ST.perfil;const c=catFind(p);
   $('#perF').innerHTML=`<div style="grid-column:1/-1"><label for="p_nombre">Nombre</label><input id="p_nombre" value="${esc(p.nombre)}"></div>
    <div style="grid-column:1/-1"><label>Categoría</label><div class="row"><span style="flex:1">${esc(c?catTit(c):p.categoria||'Sin elegir')}<br><small class="note">Grupo ${esc(p.grupo||'–')}, nivel ${esc(p.nivel||'–')}</small></span><button class="alt sm" id="p_cat">Cambiar</button></div></div>
    <div><label for="p_trienios">Trienios (cada 3 años trabajados)</label><input id="p_trienios" type="number" min="0" inputmode="numeric" value="${esc(p.trienios??0)}"></div>
+   <div><label for="p_ts">Fecha en que cumples el próximo trienio (opcional)</label><input id="p_ts" type="date" value="${esc(p.trienioSig||'')}"><small class="note">Se cobra desde el mes siguiente.</small></div>
    <div><label for="p_irpf">IRPF (%) de tu nómina</label><input id="p_irpf" type="number" step="0.01" inputmode="decimal" value="${esc(p.irpf??0)}"></div>
    <div><label for="p_cn">Carrera profesional (nivel)</label><select id="p_cn">${['Sin carrera','Nivel I','Nivel II','Nivel III','Nivel IV','Nivel V'].map((l,i)=>`<option value="${i}" ${+((p.carrera||{}).nivel||0)===i?'selected':''}>${l}</option>`).join('')}</select><small class="note">${carreraBase(ST)?eur(carreraBase(ST))+' al mes':''}</small></div>
    <div><label for="p_cd">Se cobra en la nómina desde</label><input id="p_cd" type="month" value="${esc((p.carrera||{}).desde||'')}"></div>
@@ -724,7 +728,7 @@ $('#tuS').onclick=()=>{const seq=[...$('#tuSeq').querySelectorAll('.sq')].map(i=
 $('#tuW').onclick=()=>wizStart(true);
 $('#colS').onclick=()=>change(S=>{const o={};$('#colF').querySelectorAll('[data-col]').forEach(i=>{const k=i.dataset.col,def=defCol(k);if(i.value.toLowerCase()!==def)o[k]=i.value});S.colores=o},'Colores guardados');
 $('#colR').onclick=()=>change(S=>{delete S.colores},'Colores de siempre');
-$('#perS').onclick=()=>change(S=>{const p=S.perfil;p.nombre=$('#p_nombre').value.trim()||p.nombre;p.centro=$('#p_centro').value.trim();for(const k of ['trienios','irpf'])p[k]=+$('#p_'+k).value||0;p.crpNota=Math.max(0,Math.min(100,+$('#p_nota').value||0));{const n=+$('#p_cn').value;if(n)p.carrera={...(p.carrera||{}),nivel:n,desde:$('#p_cd').value,inicio:$('#p_ci').value||$('#p_cd').value};else delete p.carrera}p.turnicidad=$('#p_tur').checked},'Datos guardados');
+$('#perS').onclick=()=>change(S=>{const p=S.perfil;p.nombre=$('#p_nombre').value.trim()||p.nombre;p.centro=$('#p_centro').value.trim();for(const k of ['trienios','irpf'])p[k]=+$('#p_'+k).value||0;if($('#p_ts').value)p.trienioSig=$('#p_ts').value;else delete p.trienioSig;p.crpNota=Math.max(0,Math.min(100,+$('#p_nota').value||0));{const n=+$('#p_cn').value;if(n)p.carrera={...(p.carrera||{}),nivel:n,desde:$('#p_cd').value,inicio:$('#p_ci').value||$('#p_cd').value};else delete p.carrera}p.turnicidad=$('#p_tur').checked},'Datos guardados');
 $('#hoS').onclick=()=>change(S=>{for(const k of ['M','T','N'])S.horarios[k]=[+$('#h_'+k+'a').value||0,+$('#h_'+k+'b').value||0]},'Horarios guardados');
 $('#prS').onclick=()=>change(S=>{S.precios=S.precios||{};const o={};for(const el of $('#prF').querySelectorAll('input'))o[el.id.slice(2)]=+el.value||0;S.precios[Y]=o},'Importes de '+Y+' guardados');
 $('#joS').onclick=()=>change(S=>{for(const el of $('#joF').querySelectorAll('input'))S.jornada[el.id.slice(2)]=+el.value||0},'Jornada guardada');
@@ -870,7 +874,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();
-if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='29/12/2026 09:31';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='29/12/2026 10:12';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
