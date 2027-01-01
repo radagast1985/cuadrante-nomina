@@ -427,7 +427,7 @@ function prorrataEst(ST,P){const T=ST.turno||{},s=(T.seq||[]);if(!s.length||!T.i
   return [r2(noc*P.noche1/n),r2(fe*P.fest/n)]}
 function defaultIncs(){return [
   {c:'VAC',d:'Vacaciones',tipo:'aus',h:0,vac:1},
-  {c:'VAA',d:'Vacaciones año anterior',tipo:'aus',h:0,vac:1},
+  {c:'VAN',d:'Vacaciones año anterior',tipo:'aus',h:0,vac:1},
   {c:'VAD',d:'Días adicionales vacaciones (antigüedad)',tipo:'aus',h:7,vac:1},
   {c:'DCI',d:'Asuntos particulares',tipo:'aus',h:0},
   {c:'DCF',d:'Asuntos particulares por antigüedad',tipo:'aus',h:7},
@@ -578,12 +578,12 @@ function trabajaSab(ST,y){for(let d=dnum(ymd(y,0,1));d<=dnum(ymd(y,11,31));d++)i
 /* días que se pueden librar por exceso de horas, como en el cuadrante de los jefes: a las horas de más se les quitan las vacaciones sin poner y se reparte a 7 h por día */
 function excesoDias(ST,y){const A=(ST.anios||{})[y]||{},H=horasAnio(ST,y),S=saldos(ST,y),sab=trabajaSab(ST,y),man=A.excG!=null&&A.excG!==''&&!isNaN(+A.excG);
   const total=man?+A.excG:H.total,cero=c=>{const k=incOf(ST,c);return !k||!+k.h},p=c=>Math.max(0,(S.find(s=>s.c===c)||{}).pend||0);
-  const vac=['VAC','VAD','VAA'].filter(cero).reduce((t,c)=>t+p(c),0),vacH=['VAC','VAD','VAA'].filter(cero).reduce((t,c)=>t+p(c)*7*(sab&&c!=='VAD'?22/26:1),0);
+  const vac=['VAC','VAD','VAN'].filter(cero).reduce((t,c)=>t+p(c),0),vacH=['VAC','VAD','VAN'].filter(cero).reduce((t,c)=>t+p(c)*7*(sab&&c!=='VAD'?22/26:1),0);
   const ap=['DCI','DCF','DAA'].filter(cero).reduce((t,c)=>t+p(c),0),apH=Math.max(0,ap*7-H.dif);
   const dd=h=>{const x=Math.round(Math.max(0,h)*100)/100;return Math.floor(x/7)+(x%7>5?1:0)};const libre=total-vacH;
   let us=0;const T=tramoAnio(ST,y);for(let d=T.a;d<=T.b;d++){const D=diaOf(ST,dstr(d));if(['CHO','CHA','CJH','CJA'].includes(D.i)&&D.t!=='D')us++}
   /* lo que pasa al año siguiente: si las vacaciones atrasadas no computan horas, se quitan al disfrutarlas y aquí no */
-  return {total,man,calc:H.total,vac,vacH,libre,q:dd(libre),us,ap,apH,qAp:dd(libre-apH),pasan:Math.round((total-(cero('VAA')?0:vacH))*100)/100,H,S}}
+  return {total,man,calc:H.total,vac,vacH,libre,q:dd(libre),us,ap,apH,qAp:dd(libre-apH),pasan:Math.round((total-(cero('VAN')?0:vacH))*100)/100,H,S}}
 function horasAnio(ST,y){const J=ST.jornada||{anual:1483,noches:42,minN:35};let real=0,nN=0,teo=0;const cnt={},TA=tramoAnio(ST,y),jor=(+J.anual||0)*TA.fr;
   for(let d=TA.a;d<=TA.b;d++){const D=diaOf(ST,dstr(d));const h=hTurno(ST,D.t);teo+=h;
     if(D.i)cnt[D.i]=(cnt[D.i]||0)+1;
@@ -599,7 +599,7 @@ function saldos(ST,y){const J=ST.jornada||{vac:22,ap:6};const A=(ST.anios||{})[y
   return [
    {t:'Vacaciones del año',c:'VAC',der:vDer,us:vacUs,nota:sab?'Contando los sábados, porque tu turno los trabaja':'De lunes a viernes, sin festivos'},
    {t:'Vacaciones por antigüedad',c:'VAD',der:diasAnt(ST,y,'vad'),us:c.VAD||0},
-   {t:'Vacaciones del año anterior',c:'VAA',der:+an.vaa||0,us:c.VAA||0},
+   {t:'Vacaciones del año anterior',c:'VAN',der:+an.vaa||0,us:c.VAN||0},
    {t:'Asuntos propios',c:'DCI',der:apDer,us:c.DCI||0,pasa:1},
    {t:'Asuntos propios por antigüedad',c:'DCF',der:diasAnt(ST,y,'dcf'),us:c.DCF||0,pasa:1},
    {t:'Asuntos propios del año anterior',c:'DAA',der:(an.daa!=null&&an.daa!=='')?+an.daa:apPend(ST,y-1),us:c.DAA||0},
@@ -740,7 +740,15 @@ let Y=new Date().getFullYear(),M=new Date().getMonth(),NM=new Date().getMonth(),
 /* ROOT = {v:2, users:[estado de cada usuario], cur:id}; ST = el usuario abierto */
 const newId=()=>'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const limpia=t=>String(t||'').replace(/[<>&"]/g,'').trim().slice(0,30);
-function fixU(u){if(!u.id)u.id=newId();
+/* VAA es «Vacaciones abonadas» en Gerhonte; las del año anterior son VAN. Una sola vez por usuario pasa lo ya marcado, sin cambiar horas ni saldos */
+function vaaAVan(u){if(u.vanOk)return;u.vanOk=1;const L=Array.isArray(u.incs)?u.incs:[],a=L.find(k=>k.c==='VAA'),n=L.find(k=>k.c==='VAN');
+  if(a&&/abonad/i.test(a.d||''))return;/* la persona ya usa VAA con su significado de Gerhonte */
+  for(const an of Object.values(u.anios||{}))for(const o of Object.values((an&&an.dias)||{})){if(!o)continue;
+    if(o.i==='VAN'&&a&&n&&(o.h==null||o.h===''))o.h=+n.h||0;/* ya tenía VAN con otras horas: se respetan */
+    if(o.i==='VAA')o.i='VAN'}
+  if(a){a.c='VAN';if(n)u.incs=L.filter(k=>k!==n)}
+  if(u.colores&&u.colores.VAA){if(!u.colores.VAN)u.colores.VAN=u.colores.VAA;delete u.colores.VAA}}
+function fixU(u){if(!u.id)u.id=newId();vaaAVan(u);
   if(u.turnosP)u.turnosP=(Array.isArray(u.turnosP)?u.turnosP:[]).filter(x=>x&&/^[A-ZÑ0-9]{1,3}$/.test(x.c)&&Array.isArray((u.horarios||{})[x.c])).map(x=>({c:x.c,d:limpia(x.d)||x.c,col:/^#[0-9a-f]{6}$/i.test(x.col)?x.col:PCOL[0]}));
   addY2027(u);const a7=(u.anios||{})[2027];
   if(a7&&a7.ant&&a7.ant.daa!=null&&!a7.ant.daaMan&&+a7.ant.daa===apPend(u,2026))delete a7.ant.daa;
@@ -772,7 +780,7 @@ const NOMT={M:'Mañana',T:'Tarde',N:'Noche',D:'Descanso','M-T':'Mañana y tarde'
 const kcl=c=>'k-'+String(c||'').replace(/[^A-Za-z0-9]/g,'_');
 const COL0={M:'#fff1b8',T:'#ffd3a8',N:'#c7d3f4',D:'#ffffff','M-T':'#ffe2a0','T-N':'#e1c8f0','M-N':'#e8d5ff'};
 /* colores de los códigos como en la app de cuadrantes del servicio (Cuadrantes.aspx) */
-const COLINC={VAC:'#66ccff',V:'#66ccff',VAD:'#0099ff',VAA:'#9dc3e6',DCI:'#9966ff',DCF:'#ff99ff',DAA:'#9966ff',DAF:'#ff99ff',DIC:'#ffff00',CHO:'#99ffcc',CHA:'#99ffcc',CJA:'#00cc66',CJH:'#ffff00',ITE:'#468a1a',ITA:'#468a1a',IT:'#468a1a',EF1:'#92d050',PEF:'#f4b183'};
+const COLINC={VAC:'#66ccff',V:'#66ccff',VAD:'#0099ff',VAN:'#9dc3e6',DCI:'#9966ff',DCF:'#ff99ff',DAA:'#9966ff',DAF:'#ff99ff',DIC:'#ffff00',CHO:'#99ffcc',CHA:'#99ffcc',CJA:'#00cc66',CJH:'#ffff00',ITE:'#468a1a',ITA:'#468a1a',IT:'#468a1a',EF1:'#92d050',PEF:'#f4b183'};
 const defCol=k=>TL().includes(k)?COL0[k]||propios(ST).find(x=>x.c===k).col:(COLINC[k]||'#aeb8b2');
 const txtOn=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#151a17':'#ffffff'};
 function applyColors(){let el=document.getElementById('colCSS');if(!el){el=document.createElement('style');el.id='colCSS';document.head.appendChild(el)}
@@ -856,7 +864,7 @@ function renderCambios(){const l=cambios(),hoy=todayS();for(const x of l){const 
   $('#cbRes').querySelectorAll('[data-cd]').forEach(r=>r.onclick=()=>pickDay(r.dataset.cd))}
 /* ---------- vacaciones, asuntos propios y exceso de horas ---------- */
 function kpiDias(y){const E=excesoDias(ST,y),g=k=>(E.S.find(s=>s.c===k)||{q:0}).q;const K=(v,l,m)=>`<div class="kpi ${m||''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  return K(hm(E.total),E.total<0?'Te faltan horas en '+y:'Horas de más en '+y,'main')+K(E.q,'Días por exceso de horas que puedes librar')+K(g('VAC')+g('VAD')+g('VAA'),'Vacaciones que te quedan')+K(g('DCI')+g('DCF')+g('DAA'),'Asuntos propios que te quedan')}
+  return K(hm(E.total),E.total<0?'Te faltan horas en '+y:'Horas de más en '+y,'main')+K(E.q,'Días por exceso de horas que puedes librar')+K(g('VAC')+g('VAD')+g('VAN'),'Vacaciones que te quedan')+K(g('DCI')+g('DCF')+g('DAA'),'Asuntos propios que te quedan')}
 function renderExceso(){const y=Y,E=excesoDias(ST,y),T=tipoJ(ST),J=ST.jornada||{},nl=(ST.turno.seq||[]).reduce((m,t)=>hTurno(ST,t)>hTurno(ST,m)?t:m,'D'),n=hTurno(ST,nl);const f=(l,v,c)=>`<tr${c?' class="tot"':''}><td>${l}</td><td class="n ${v<0&&c?'neg':''}">${hm(v)}</td></tr>`;
   const mal=Object.values(JOR).slice(0,3).some(x=>x[1]===+J.anual)&&JOR[T][1]!==+J.anual;
   $('#exC').innerHTML=`<h3>Días libres por exceso de horas</h3><div class="big">${plu(E.q,'día','días')}</div><p style="margin:6px 0 10px">${E.libre<=0?(E.total>0?'Tienes horas de más, pero son las de las vacaciones que aún no has puesto.':'Ahora mismo no tienes horas de más.'):'Los puedes pedir a cambio de las horas que trabajas de más.'}</p>
@@ -1253,7 +1261,7 @@ function adopta(S,seq,de){const m={};for(const x of propios(de)){if(!seq.include
 function wizFin(){const W=WZ;
   if(W.edit){WZ=null;if(W.preset==='otro'){go('#ajustes-turno');$('#tuD').open=true;return}go('#hoy');change(S=>{cambiaTurno(S,()=>{const seq=adopta(S,W.seq,W.de);S.turno={...S.turno,nombre:'',seq,inicio:W.inicio,festLibre:W.festLibre}});S.perfil.turnicidad=turnic(S);ponJornada(S)},'Turno cambiado');return}
   const fp=festPlantilla(),id=newId();
-  const U={v:1,id,perfil:{nombre:W.nombre,centro:W.centro||'',trienios:W.trienios,irpf:W.irpf},
+  const U={v:1,id,vanOk:1,perfil:{nombre:W.nombre,centro:W.centro||'',trienios:W.trienios,irpf:W.irpf},
     turno:{inicio:W.inicio,seq:W.seq,festLibre:W.festLibre},horarios:Object.fromEntries(Object.entries({M:[8,15],T:[15,22],N:[22,8]}).map(([k,h])=>[k,W.de&&W.de.horarios&&W.de.horarios[k]?[...W.de.horarios[k]]:h])),
     jornada:{noches:0,minN:35,vac:22,ap:6},precios:{},incs:defaultIncs(),
     anios:Object.fromEntries(Object.entries(fp).map(([y,f])=>[y,{fest:f,dias:{}}]))};
@@ -1316,6 +1324,7 @@ function addY2027(S){if(!S||!S.anios||S.anios[2027])return false;const F=(f,d,es
    Para anunciar un cambio se añade una línea ARRIBA con el número siguiente: [número, 'AAAA-MM-DD', 'título', 'qué cambia, en palabras sencillas'].
    Cada móvil recuerda el último número visto y enseña solo los posteriores. Un arreglo que nadie va a notar no se anuncia. */
 const NOVEDADES=[
+  [8,'2027-01-01','Vacaciones del año anterior: VAN','Ahora llevan el código VAN, como en Gerhonte. Antes salían como VAA, que son las abonadas. Los días que ya tenías marcados se cambian solos y tus horas y saldos siguen igual.'],
   [7,'2026-12-29','Envía tus comentarios','En Ajustes, «Enviar comentarios» sirve para proponer mejoras, avisar de un fallo o preguntar una duda.'],
   [6,'2026-12-29','Tus trienios, en «Mis datos»','Pon cuándo cumples el próximo trienio y la app calcula los días extra de vacaciones y de asuntos propios por antigüedad.'],
   [5,'2026-12-29','El año entero, más claro','En «Mi año» hay un mes por fila, con la letra del turno en grande. Toca un día para cambiarlo.'],
@@ -1336,7 +1345,7 @@ window.__app=()=>({ROOT,ST});
 /* ---------- arranque ---------- */
 ROOT=loadLocal()||{v:2,users:[],cur:null};if(localStorage.getItem(LKEY)&&!localStorage.getItem(LKEY2))saveLocal();setCur(ROOT.cur);
 if(ST&&!ST.anios[Y])Y=Math.max(...Object.keys(ST.anios).map(Number));render();const conNov=(window.STANDALONE||ROOT.users.length)&&novedades();
-if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='29/12/2026 23:45';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV&&!conNov)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+if(window.STANDALONE){$('#priv').hidden=false;if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('#inst').hidden=false;const APPV='01/01/2027 13:10';try{const v0=localStorage.getItem('cuadrante-version');if(v0&&v0!==APPV&&!conNov)setTimeout(()=>toast('App actualizada a la versión '+APPV),800);localStorage.setItem('cuadrante-version',APPV)}catch(e){}$('#bkTx').textContent='Los datos se guardan solo en este móvil. Haz una copia de vez en cuando y guárdala en Drive o en el correo: si cambias de móvil o borras la app, la recuperas con «Cargar copia».';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 else (async()=>{const conn=$('#conn');const tm=setTimeout(()=>{conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.'},10000);
   try{db=await claude.use('db');const us=await claude.use('user');uid=us&&await us.id()}catch(e){db=null}
   if(!db||!uid){clearTimeout(tm);conn.textContent='Sin conexión con tu cuenta: los cambios se guardan en este móvil.';return}
